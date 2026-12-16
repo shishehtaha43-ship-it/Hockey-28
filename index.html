@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOCKEY 28</title>
+<style>
+body{margin:0;background:#071323;color:white;font-family:Arial;text-align:center;overflow:hidden}
+h2{margin:10px}
+#score{font-size:24px}
+canvas{display:block}
+button{background:#1685e8;color:white;border:0;border-radius:12px;padding:15px;margin:5px;font-size:17px}
+#controls{position:fixed;bottom:12px;width:100%;z-index:5}
+</style>
+</head>
+<body>
+<h2>HOCKEY 28</h2>
+<div id="score">HOME 0 - 0 AWAY</div>
+<div id="game"></div>
+<div id="controls">
+<button onclick="move(0,1)">⬆</button><br>
+<button onclick="move(-1,0)">⬅</button>
+<button onclick="move(0,-1)">⬇</button>
+<button onclick="move(1,0)">➡</button>
+<button onclick="shoot()">SHOOT</button>
+<button onclick="pass()">PASS</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x071323);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);
+camera.position.set(0,15,19);
+camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight-150);
+document.getElementById("game").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x456080,2));
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(0,15,10);
+scene.add(light);
+function box(w,h,d,color,x,y,z){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+m.position.set(x,y,z);scene.add(m);return m;
+}
+box(16,.2,28,0xdceeff,0,0,0);
+box(16,2,.3,0xffffff,0,1,-14);
+box(16,2,.3,0xffffff,0,1,14);
+box(.3,2,28,0xffffff,-8,1,0);
+box(.3,2,28,0xffffff,8,1,0);
+function player(color,x,z){
+let p=new THREE.Group();
+let body=new THREE.Mesh(new THREE.CylinderGeometry(.45,.55,1.4,16),new THREE.MeshStandardMaterial({color}));
+body.position.y=.9;p.add(body);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,16),new THREE.MeshStandardMaterial({color:0xffcc99}));
+head.position.y=1.8;p.add(head);
+p.position.set(x,0,z);scene.add(p);return p;
+}
+let me=player(0x1266ff,0,7);
+let enemy=player(0xff3030,0,-7);
+let puck=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.12,24),new THREE.MeshStandardMaterial({color:0x111111}));
+puck.position.set(0,.15,4);scene.add(puck);
+let home=0,away=0;
+let dx=0,dz=0;
+function move(x,z){dx=x;dz=z;}
+function shoot(){
+puck.position.x=me.position.x;
+puck.position.z=me.position.z-1;
+puck.userData.v=-.45;
+}
+function pass(){
+puck.position.x=me.position.x;
+puck.position.z=me.position.z-1;
+puck.userData.v=-.2;
+}
+window.addEventListener("keydown",e=>{
+if(e.key==="ArrowUp"||e.key==="w")move(0,-1);
+if(e.key==="ArrowDown"||e.key==="s")move(0,1);
+if(e.key==="ArrowLeft"||e.key==="a")move(-1,0);
+if(e.key==="ArrowRight"||e.key==="d")move(1,0);
+if(e.code==="Space")shoot();
+});
+window.addEventListener("keyup",()=>move(0,0));
+function animate(){
+requestAnimationFrame(animate);
+me.position.x=Math.max(-7,Math.min(7,me.position.x+dx*.12));
+me.position.z=Math.max(-12,Math.min(12,me.position.z+dz*.12));
+enemy.position.x+=Math.sin(Date.now()*.001)*.025;
+puck.position.z+=puck.userData.v||0;
+if(puck.position.z < -13){
+home++;puck.userData.v=0;puck.position.set(0,.15,4);
+}
+if(puck.position.z>13){
+away++;puck.userData.v=0;puck.position.set(0,.15,4);
+}
+document.getElementById("score").textContent="HOME "+home+" - "+away+" AWAY";
+renderer.render(scene,camera);
+}
+animate();
+window.addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight-150);
+});
+</script>
+</body>
+</html>
